@@ -164,8 +164,6 @@
 
   footer { padding: 32px 0 40px; color: var(--muted); font-size: 13px; }
   footer .wrap { display: flex; justify-content: space-between; gap: 16px; }
-  footer button { background: none; border: 0; color: var(--muted); font: inherit; cursor: pointer; }
-  footer button:hover { color: var(--cream); }
 
   @media (max-width: 560px) { nav { gap: 18px; } .brand-text { display: none; } .projects a::before { display: none; } }
 </style>
@@ -217,7 +215,6 @@
     <footer>
       <div class="wrap">
         <span>© 2026</span>
-        <button id="replay">Replay intro</button>
       </div>
     </footer>
   </div>
@@ -406,7 +403,6 @@
   }
 
   $('skip').addEventListener('click', () => { runId++; timers.forEach(clearTimeout); finish(); });
-  $('replay').addEventListener('click', () => { scrollTo(0, 0); play(); });
 
   // Start once fonts and layout have settled, so the cursor aims at the real button position
   const loaded = new Promise(r => document.readyState === 'complete' ? r() : addEventListener('load', r));
