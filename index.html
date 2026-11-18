@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brighter World Labs</title>
+<meta name="description" content="Small apps for a brighter world.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Names kept from the dark version: --night is now the page (white), --cream is the ink */
+    --night: #FFFFFF;
+    --cream: #111111;
+    --sun: #FFB800;
+    --sun-hot: #FFC61A;
+    --muted: #8C8C8C;
+    --line: #EDEDED;
+    --off: #E2E2E2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--night);
+    color: var(--cream);
+    font-family: "Space Grotesk", system-ui, sans-serif;
+    min-height: 100vh;
+  }
+  body.intro-running { overflow: hidden; }
+
+  /* ───────────── INTRO ───────────── */
+  #intro {
+    position: fixed; inset: 0; z-index: 10;
+    display: grid; place-items: center;
+    background: var(--night);
+  }
+  #intro.gone { display: none; }
+  .glow {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle at 50% 42%, rgba(255,184,0,.16), rgba(255,184,0,.05) 30%, transparent 60%);
+  }
+  .on .glow { animation: fadeIn 1.4s cubic-bezier(.2,.7,.2,1) forwards; }
+
+  .lockup { display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 16px; position: relative; }
+  .mark { width: min(220px, 50vw); height: auto; overflow: visible; display: block; }
+  .press { transform-origin: 100px 100px; transform-box: view-box; }
+
+  .ring, .power, .horizon, .lat { fill: none; stroke-linecap: round; stroke-width: 9; }
+  .ring  { stroke: var(--off); stroke-dasharray: 420; stroke-dashoffset: 420; }
+  .power { stroke: var(--off); stroke-dasharray: 60; stroke-dashoffset: 60; }
+  .horizon, .lat { stroke: var(--cream); opacity: 0; }
+  .lat { stroke-width: 6; }
+  .sun { fill: var(--sun); transform: translateY(40px); transform-box: view-box; }
+  .ray { stroke: var(--sun); stroke-width: 8; stroke-linecap: round; opacity: 0;
+         transform-origin: 100px 120px; transform-box: view-box; transform: scale(.6); }
+  .flash { fill: none; stroke: var(--sun-hot); stroke-width: 3; opacity: 0;
+           transform-origin: 100px 100px; transform-box: view-box; }
+
+  /* 1 — the switch draws itself */
+  .drawn .ring  { animation: draw .8s cubic-bezier(.65,0,.35,1) forwards; }
+  .drawn .power { animation: draw .45s .45s cubic-bezier(.65,0,.35,1) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0 } }
+
+  /* 2 — pressed by the cursor */
+  .on .press { animation: press .42s cubic-bezier(.3,0,.2,1); }
+  @keyframes press { 18% { transform: scale(.9) } 55% { transform: scale(1.045) } 100% { transform: scale(1) } }
+  .on .ring  { stroke: var(--cream); transition: stroke .15s .06s; }
+  .on .power { stroke: var(--sun);   transition: stroke .15s .06s; }
+  .on .flash { animation: flash .9s .06s cubic-bezier(.2,.7,.2,1) forwards; }
+  @keyframes flash { 0% { opacity: .9; transform: scale(1) } 100% { opacity: 0; transform: scale(1.7) } }
+  .on .sun { animation: rise .9s .08s cubic-bezier(.2,1.4,.4,1) forwards; }
+  @keyframes rise { to { transform: translateY(0) } }
+  .on .horizon { animation: fadeIn .3s .1s forwards; }
+  .on .lat     { animation: fadeLat .5s forwards; }
+  .on .lat.l1  { animation-delay: .25s }
+  .on .lat.l2  { animation-delay: .35s }
+  @keyframes fadeIn  { to { opacity: 1 } }
+  @keyframes fadeLat { to { opacity: .55 } }
+  .on .ray { animation: ray .5s cubic-bezier(.2,1.6,.4,1) forwards; }
+  .on .ray:nth-child(1), .on .ray:nth-child(4) { animation-delay: .38s }
+  .on .ray:nth-child(2), .on .ray:nth-child(3) { animation-delay: .30s }
+  @keyframes ray { to { opacity: 1; transform: scale(1) } }
+
+  /* Wordmark */
+  .word { text-align: center; line-height: 1; transition: opacity .35s; }
+  .name { font-size: clamp(30px, 7vw, 56px); font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
+  .name span { display: inline-block; opacity: 0; transform: translateY(14px); }
+  .labs { margin-top: 14px; font-size: clamp(12px, 2.4vw, 16px); font-weight: 700;
+          letter-spacing: .6em; padding-left: .6em; color: var(--sun); opacity: 0; }
+  .on .name span { animation: letter .6s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(.55s + var(--i) * 28ms); }
+  .on .labs { animation: labs .8s 1.15s cubic-bezier(.2,.8,.2,1) forwards; }
+  @keyframes letter { to { opacity: 1; transform: none } }
+  @keyframes labs { from { opacity: 0; letter-spacing: 1.2em } to { opacity: 1; letter-spacing: .6em } }
+
+  /* The animated cursor */
+  /* Big cartoon cursor. The outer div moves; the inner svg wobbles and squashes around the tip. */
+  .cursor {
+    position: fixed; left: 0; top: 0; z-index: 12;
+    width: clamp(88px, 14vw, 132px); aspect-ratio: 1;
+    pointer-events: none; opacity: 0; will-change: transform;
+  }
+  .cursor svg { width: 100%; height: 100%; display: block; overflow: visible;
+                transform-origin: 9.4% 6.3%; /* the arrow tip */ }
+  .ripple {
+    position: fixed; left: 0; top: 0; width: 70px; height: 70px; margin: -35px 0 0 -35px; z-index: 11;
+    border-radius: 50%; border: 3px solid var(--sun-hot); pointer-events: none; opacity: 0;
+  }
+  /* Comic-style impact lines around the click point */
+  .burst { position: fixed; left: 0; top: 0; width: 140px; height: 140px; margin: -70px 0 0 -70px;
+           z-index: 11; pointer-events: none; overflow: visible; opacity: 0; }
+  .burst line { stroke: var(--sun-hot); stroke-width: 5; stroke-linecap: round; }
+
+  .skip {
+    position: absolute; bottom: 24px; right: 24px;
+    background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer;
+    opacity: .7;
+  }
+  .skip:hover { opacity: 1; color: var(--cream); }
+
+  /* ───────────── SITE (placeholder) ───────────── */
+  #site { opacity: 0; }
+  #site.show { opacity: 1; }
+  .reveal { opacity: 0; transform: translateY(16px); }
+  #site.show .reveal { animation: up .7s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(var(--d, 0) * 70ms); }
+  @keyframes up { to { opacity: 1; transform: none } }
+
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 88px; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--cream); }
+  .brand-mark { width: 34px; height: 34px; display: block; }
+  .brand-text { font-weight: 600; font-size: 16px; letter-spacing: -.01em; white-space: nowrap; }
+  .brand-text b { color: var(--sun); font-weight: 700; font-size: 10px; letter-spacing: .3em; margin-left: 6px; vertical-align: 2px; }
+  nav { display: flex; gap: 28px; }
+  nav a { color: var(--cream); text-decoration: none; font-size: 15px; }
+
+  a.u { background: linear-gradient(var(--sun), var(--sun)) 0 100% / 0 2px no-repeat; transition: background-size .3s; }
+  a.u:hover { background-size: 100% 2px; }
+
+  .hero { padding: 18vh 0 16vh; }
+  .hero h1 { font-size: clamp(38px, 6.4vw, 72px); line-height: 1.04; letter-spacing: -.035em; font-weight: 600; max-width: 13ch; }
+  .hero h1 em { font-style: normal;
+    background: linear-gradient(var(--sun), var(--sun)) 0 88% / 100% .18em no-repeat; }
+
+  .projects { list-style: none; padding-bottom: 20vh; }
+  .projects li + li { margin-top: 6px; }
+  .projects a {
+    display: inline-flex; align-items: center; gap: 18px; text-decoration: none; color: var(--cream);
+    font-size: clamp(28px, 4.4vw, 46px); font-weight: 500; letter-spacing: -.025em; line-height: 1.35;
+  }
+  .projects a::before {
+    content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--sun);
+    transform: scale(0); transition: transform .25s cubic-bezier(.2,1.6,.4,1);
+  }
+  .projects a:hover::before { transform: scale(1); }
+  .projects a::before { margin-left: -30px; }
+
+
+  footer { padding: 32px 0 40px; color: var(--muted); font-size: 13px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 16px; }
+  footer button { background: none; border: 0; color: var(--muted); font: inherit; cursor: pointer; }
+  footer button:hover { color: var(--cream); }
+
+  @media (max-width: 560px) { nav { gap: 18px; } .brand-text { display: none; } .projects a::before { display: none; } }
+</style>
+</head>
+<body class="intro-running">
+
+  <!-- ═════════ SITE (placeholder until the real one is built) ═════════ -->
+  <div id="site">
+    <header>
+      <div class="wrap">
+        <a class="brand" href="#">
+          <svg class="brand-mark" id="brandMark" viewBox="0 0 200 200" aria-hidden="true">
+            <defs><clipPath id="sky2"><rect width="200" height="120"/></clipPath></defs>
+            <g fill="none" stroke-linecap="round">
+              <path d="M136.6 31.1 A78 78 0 1 1 63.4 31.1" stroke="#111111" stroke-width="12"/>
+              <circle cx="100" cy="120" r="24" fill="#FFB800" stroke="none" clip-path="url(#sky2)"/>
+              <g stroke="#FFB800" stroke-width="10">
+                <line x1="69.4" y1="105.1" x2="58.7" y2="99.8"/><line x1="82.0" y1="91.2" x2="75.6" y2="81.0"/>
+                <line x1="118.0" y1="91.2" x2="124.4" y2="81.0"/><line x1="130.6" y1="105.1" x2="141.3" y2="99.8"/>
+              </g>
+              <line x1="100" y1="14" x2="100" y2="74" stroke="#FFB800" stroke-width="12"/>
+              <line x1="36" y1="120" x2="164" y2="120" stroke="#111111" stroke-width="12"/>
+              <path d="M48 144 Q100 158 152 144" stroke="#111111" stroke-width="8" opacity=".55"/>
+              <path d="M68 166 Q100 175 132 166" stroke="#111111" stroke-width="8" opacity=".55"/>
+            </g>
+          </svg>
+          <span class="brand-text reveal" style="--d:1">Brighter World<b>LABS</b></span>
+        </a>
+        <nav>
+          <a class="u reveal" style="--d:2" href="#projects">Projects</a>
+          <a class="u reveal" style="--d:3" href="#">Blog</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <h1 class="reveal" style="--d:3">Small apps for a <em>brighter</em> world.</h1>
+      </section>
+
+      <ul class="projects" id="projects">
+        <li class="reveal" style="--d:5"><a href="#">Arete</a></li>
+        <li class="reveal" style="--d:6"><a href="#">Project MD</a></li>
+        <li class="reveal" style="--d:7"><a href="#">Ink Journal</a></li>
+        <li class="reveal" style="--d:8"><a href="#">drop on drop</a></li>
+        <li class="reveal" style="--d:9"><a href="#">On Time</a></li>
+      </ul>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>© 2026</span>
+        <button id="replay">Replay intro</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ═════════ INTRO ═════════ -->
+  <div id="intro">
+    <div class="glow"></div>
+    <div class="lockup">
+      <svg class="mark" id="introMark" viewBox="0 0 200 200" aria-hidden="true">
+        <defs><clipPath id="sky"><rect width="200" height="120"/></clipPath></defs>
+        <circle class="flash" cx="100" cy="100" r="80"/>
+        <g class="press">
+          <path class="ring" d="M136.6 31.1 A78 78 0 1 1 63.4 31.1"/>
+          <g>
+            <g clip-path="url(#sky)"><circle class="sun" cx="100" cy="120" r="24"/></g>
+            <g>
+              <line class="ray" x1="69.4" y1="105.1" x2="58.7" y2="99.8"/>
+              <line class="ray" x1="82.0" y1="91.2" x2="75.6" y2="81.0"/>
+              <line class="ray" x1="118.0" y1="91.2" x2="124.4" y2="81.0"/>
+              <line class="ray" x1="130.6" y1="105.1" x2="141.3" y2="99.8"/>
+            </g>
+          </g>
+          <line class="power" id="powerLine" x1="100" y1="14" x2="100" y2="74"/>
+          <line class="horizon" x1="36" y1="120" x2="164" y2="120"/>
+          <path class="lat l1" d="M48 144 Q100 158 152 144"/>
+          <path class="lat l2" d="M68 166 Q100 175 132 166"/>
+        </g>
+      </svg>
+      <div class="word" id="word">
+        <div class="name" id="name">Brighter World</div>
+        <div class="labs">LABS</div>
+      </div>
+    </div>
+    <button class="skip" id="skip">Skip</button>
+  </div>
+
+  <div class="ripple" id="ripple"></div>
+  <svg class="burst" id="burst" viewBox="-70 -70 140 140" aria-hidden="true">
+    <line x1="0" y1="-30" x2="0" y2="-48"/>
+    <line x1="26" y1="-15" x2="41.6" y2="-24"/>
+    <line x1="26" y1="15" x2="41.6" y2="24"/>
+    <line x1="-26" y1="15" x2="-41.6" y2="24"/>
+    <line x1="-26" y1="-15" x2="-41.6" y2="-24"/>
+  </svg>
+  <div class="cursor" id="cursor">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <!-- hard cartoon shadow -->
+      <path d="M6 5 L6 49 Q6 53 9.5 50.5 L18.5 42 L26 58 Q27.5 61 30.5 59.7 L36 57.3 Q39 56 37.6 53 L30.2 37.5 L43 37.5 Q47 37.5 44 34.5 L10 3.2 Q6 0 6 5 Z"
+            transform="translate(4 5)" fill="#111" opacity=".12"/>
+      <!-- body -->
+      <path d="M6 5 L6 49 Q6 53 9.5 50.5 L18.5 42 L26 58 Q27.5 61 30.5 59.7 L36 57.3 Q39 56 37.6 53 L30.2 37.5 L43 37.5 Q47 37.5 44 34.5 L10 3.2 Q6 0 6 5 Z"
+            fill="#FFFFFF" stroke="#111111" stroke-width="4" stroke-linejoin="round"/>
+      <!-- shine -->
+      <path d="M11 14 L11 30" stroke="#FFB800" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const body = document.body, intro = $('intro'), site = $('site');
+  const cursor = $('cursor'), ripple = $('ripple'), introMark = $('introMark'), brandMark = $('brandMark');
+
+  const nameEl = $('name');
+  nameEl.innerHTML = [...nameEl.textContent].map((c, i) =>
+    `<span style="--i:${i}">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
+
+  const wait = ms => new Promise(r => timers.push(setTimeout(r, ms)));
+  let timers = [], anims = [], runId = 0;
+  const track = a => (anims.push(a), a);
+
+  // Where the cursor should press: the middle of the power line
+  function target() {
+    const r = introMark.getBoundingClientRect(), s = r.width / 200;
+    return { x: r.left + 100 * s, y: r.top + 42 * s };
+  }
+
+  function reset() {
+    timers.forEach(clearTimeout); timers = [];
+    anims.forEach(a => a.cancel()); anims = [];
+    intro.classList.remove('gone', 'drawn', 'on');
+    site.classList.remove('show');
+    body.classList.add('intro-running');
+    $('word').style.opacity = '';
+    brandMark.style.opacity = '0';
+    void intro.offsetWidth;
+  }
+
+  async function play() {
+    const id = ++runId;
+    reset();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+
+    intro.classList.add('drawn');                            // switch draws in
+    await wait(250); if (id !== runId) return;
+
+    // Cartoon cursor swoops in from the lower right, tilting as it flies
+    const t = target();
+    const w = cursor.offsetWidth, tipX = w * 6 / 64, tipY = w * 4 / 64;
+    const at = (x, y) => `translate(${x - tipX}px,${y - tipY}px)`;
+    const sx = innerWidth * .85, sy = innerHeight * 1.1;
+    const mx = (sx + t.x) / 2 + 90, my = (sy + t.y) / 2 + 30;
+    const arrow = cursor.querySelector('svg');
+    track(cursor.animate([
+      { transform: at(sx, sy), opacity: 0 },
+      { transform: at(mx, my), opacity: 1, offset: .45 },
+      { transform: at(t.x, t.y), opacity: 1 }
+    ], { duration: 1050, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards' }));
+    track(arrow.animate([
+      { transform: 'rotate(30deg) scale(.85)' },
+      { transform: 'rotate(-16deg) scale(1.08, .94)', offset: .5 },
+      { transform: 'rotate(8deg) scale(.97, 1.04)', offset: .82 },
+      { transform: 'rotate(-3deg)', offset: .93 },
+      { transform: 'none' }
+    ], { duration: 1150, easing: 'ease-in-out', fill: 'forwards' }));
+    await wait(1200); if (id !== runId) return;
+
+    // Wind-up: the cursor lifts and leans back...
+    track(arrow.animate([
+      { transform: 'none' },
+      { transform: 'translate(-5px,-9px) rotate(-10deg) scale(1.14)' }
+    ], { duration: 200, easing: 'cubic-bezier(.3,0,.3,1)', fill: 'forwards' }));
+    await wait(220); if (id !== runId) return;
+
+    // ...then slams down and squashes, and springs back with a wobble
+    track(arrow.animate([
+      { transform: 'translate(-5px,-9px) rotate(-10deg) scale(1.14)' },
+      { transform: 'translate(2px,3px) rotate(5deg) scale(1.1, .72)', offset: .18 },
+      { transform: 'translate(0,-2px) rotate(-4deg) scale(.94, 1.08)', offset: .45 },
+      { transform: 'rotate(2deg) scale(1.02, .98)', offset: .7 },
+      { transform: 'none' }
+    ], { duration: 520, easing: 'ease-out', fill: 'forwards' }));
+    await wait(90); if (id !== runId) return;
+
+    track(ripple.animate([
+      { transform: `translate(${t.x}px,${t.y}px) scale(.3)`, opacity: .9 },
+      { transform: `translate(${t.x}px,${t.y}px) scale(1.7)`, opacity: 0 }
+    ], { duration: 600, easing: 'cubic-bezier(.2,.7,.2,1)' }));
+    track($('burst').animate([
+      { transform: `translate(${t.x}px,${t.y}px) scale(.55) rotate(-8deg)`, opacity: 1 },
+      { transform: `translate(${t.x}px,${t.y}px) scale(1.1) rotate(0deg)`, opacity: 1, offset: .5 },
+      { transform: `translate(${t.x}px,${t.y}px) scale(1.3)`, opacity: 0 }
+    ], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' }));
+    intro.classList.add('on');                               // logo switches on
+
+    // Job done: a happy little hop, then it tumbles off
+    await wait(650); if (id !== runId) return;
+    track(cursor.animate([
+      { transform: at(t.x, t.y), opacity: 1 },
+      { transform: at(t.x + 30, t.y - 40), opacity: 1, offset: .3 },
+      { transform: at(t.x + 160, t.y + innerHeight * .7), opacity: 0 }
+    ], { duration: 800, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'forwards' }));
+    track(arrow.animate([
+      { transform: 'none' },
+      { transform: 'rotate(-14deg) scale(1.05)', offset: .3 },
+      { transform: 'rotate(70deg) scale(.8)' }
+    ], { duration: 800, easing: 'ease-in', fill: 'forwards' }));
+
+    await wait(1650); if (id !== runId) return;              // let the wordmark settle
+    await toSite(id);
+  }
+
+  // The big mark flies into the header and the site fades in around it
+  async function toSite(id) {
+    const a = introMark.getBoundingClientRect(), b = brandMark.getBoundingClientRect();
+    const dx = (b.left + b.width / 2) - (a.left + a.width / 2);
+    const dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+    const s = b.width / a.width;
+    $('word').style.opacity = '0';
+    track(intro.animate([{ backgroundColor: '#FFFFFF' }, { backgroundColor: 'rgba(255,255,255,0)' }],
+      { duration: 700, delay: 250, fill: 'forwards' }));
+    track(intro.querySelector('.glow').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: 'forwards' }));
+    track(introMark.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(${s})` }],
+      { duration: 900, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' }));
+    await wait(300); if (id !== runId) return;
+    site.classList.add('show');
+    await wait(600); if (id !== runId) return;
+    finish();
+  }
+
+  function finish() {
+    brandMark.style.opacity = '1';
+    site.classList.add('show');
+    intro.classList.add('gone');
+    body.classList.remove('intro-running');
+    anims.forEach(a => a.cancel()); anims = [];
+  }
+
+  $('skip').addEventListener('click', () => { runId++; timers.forEach(clearTimeout); finish(); });
+  $('replay').addEventListener('click', () => { scrollTo(0, 0); play(); });
+
+  // Start once fonts and layout have settled, so the cursor aims at the real button position
+  const loaded = new Promise(r => document.readyState === 'complete' ? r() : addEventListener('load', r));
+  Promise.all([loaded, document.fonts.ready])
+    .then(() => requestAnimationFrame(() => requestAnimationFrame(play)));
+</script>
+</body>
+</html>

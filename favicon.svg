@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs><clipPath id="sky"><rect width="200" height="120"/></clipPath></defs>
+  <g fill="none" stroke-linecap="round">
+    <path d="M136.6 31.1 A78 78 0 1 1 63.4 31.1" stroke="#111111" stroke-width="9"/>
+    <circle cx="100" cy="120" r="24" fill="#FFB800" stroke="none" clip-path="url(#sky)"/>
+    <g stroke="#FFB800" stroke-width="8">
+      <line x1="69.4" y1="105.1" x2="58.7" y2="99.8"/>
+      <line x1="82.0" y1="91.2" x2="75.6" y2="81.0"/>
+      <line x1="118.0" y1="91.2" x2="124.4" y2="81.0"/>
+      <line x1="130.6" y1="105.1" x2="141.3" y2="99.8"/>
+    </g>
+    <line x1="100" y1="14" x2="100" y2="74" stroke="#FFB800" stroke-width="9"/>
+    <line x1="36" y1="120" x2="164" y2="120" stroke="#111111" stroke-width="9"/>
+    <path d="M48 144 Q100 158 152 144" stroke="#111111" stroke-width="6" opacity=".55"/>
+    <path d="M68 166 Q100 175 132 166" stroke="#111111" stroke-width="6" opacity=".55"/>
+  </g>
+</svg>
